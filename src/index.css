@@ -19,13 +19,18 @@
   --shadow-lg:    0 12px 40px rgba(144,190,68,0.30);
   --radius:       14px;
   --radius-sm:    8px;
-  --transition:   0.3s cubic-bezier(.4,0,.2,1);
-  --font:         'Outfit', sans-serif;
+  --transition:   220ms cubic-bezier(.23,1,.32,1);
+  --ease-out:     cubic-bezier(.23,1,.32,1);
+  --ease-in-out:  cubic-bezier(.77,0,.175,1);
+  --press:        160ms cubic-bezier(.23,1,.32,1);
+  --font:         'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
   --nav-h:        70px;
 }
 
 /* ── Reset ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button:not(:disabled) { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
 html { scroll-behavior: smooth; scroll-snap-type: y mandatory; }
 body {
   font-family: var(--font);
@@ -38,10 +43,24 @@ img { max-width: 100%; display: block; }
 a { text-decoration: none; color: inherit; }
 ul { list-style: none; }
 
+/* Focus clavier visible et cohérent partout */
+:where(a, button, .btn, input, select, textarea):focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+.form-group input:focus-visible,
+.form-group select:focus-visible,
+.form-group textarea:focus-visible,
+.contact-input-group input:focus-visible,
+.contact-input-group textarea:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
 /* ── Utility ── */
 .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; width: 100%; }
 .green { color: var(--green); }
-.section { padding: calc(var(--nav-h) + 40px) 0 40px; min-height: 100vh; display: flex; align-items: center; justify-content: center; scroll-snap-align: start; }
+.section { padding: calc(var(--nav-h) + 40px) 0 40px; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; scroll-snap-align: start; }
 .section-white { background: var(--white); }
 .section-green  { background: var(--green); }
 
@@ -133,7 +152,7 @@ ul { list-style: none; }
   height: 2.5px;
   background: var(--text-dark);
   border-radius: 2px;
-  transition: var(--transition);
+  transition: transform 200ms var(--ease-out), opacity 160ms var(--ease-out);
 }
 .burger.open span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
 .burger.open span:nth-child(2) { opacity: 0; }
@@ -263,40 +282,56 @@ ul { list-style: none; }
   font-size: 0.95rem;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: all var(--transition);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color var(--press),
+    border-color var(--press),
+    color var(--press),
+    transform var(--press),
+    box-shadow var(--press);
   white-space: nowrap;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .btn-primary {
   background: var(--green);
   color: var(--white);
   border-color: var(--green);
 }
-.btn-primary:hover {
-  background: var(--green-dark);
-  border-color: var(--green-dark);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(144,190,68,0.45);
-}
 .btn-outline {
   background: transparent;
   color: var(--green);
   border-color: var(--green);
-}
-.btn-outline:hover {
-  background: var(--green);
-  color: var(--white);
-  transform: translateY(-2px);
 }
 .btn-white {
   background: var(--white);
   color: var(--green);
   border-color: var(--white);
 }
-.btn-white:hover {
-  background: var(--green-pale);
-  border-color: var(--green-pale);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(255,255,255,0.25);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(144,190,68,0.45);
+  }
+  .btn-outline:hover {
+    background: var(--green);
+    color: var(--white);
+    transform: translateY(-2px);
+  }
+  .btn-white:hover {
+    background: var(--green-pale);
+    border-color: var(--green-pale);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255,255,255,0.25);
+  }
 }
 .btn-full { width: 100%; justify-content: center; }
 
@@ -360,9 +395,11 @@ ul { list-style: none; }
   text-align: center;
   transition: transform var(--transition), box-shadow var(--transition);
 }
-.card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-lg);
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lg);
+  }
 }
 .card-icon {
   font-size: 2.8rem;
@@ -430,18 +467,20 @@ ul { list-style: none; }
   position: relative;
   transition: transform var(--transition), box-shadow var(--transition);
 }
-.pricing-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.15);
-}
 .pricing-card.premium {
   background: var(--white);
   color: var(--text-dark);
   border-color: var(--white);
   transform: scale(1.05);
 }
-.pricing-card.premium:hover {
-  transform: scale(1.05) translateY(-8px);
+@media (hover: hover) and (pointer: fine) {
+  .pricing-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.15);
+  }
+  .pricing-card.premium:hover {
+    transform: scale(1.05) translateY(-8px);
+  }
 }
 .pricing-badge {
   position: absolute;
@@ -550,14 +589,24 @@ ul { list-style: none; }
   color: var(--text-mid);
   line-height: 1.5;
 }
-.checkbox-label input[type="checkbox"] { display: none; }
+.checkbox-label { position: relative; }
+.checkbox-label input[type="checkbox"] {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.checkbox-label input:focus-visible + .checkmark {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
 .checkmark {
   flex-shrink: 0;
   width: 20px; height: 20px;
   border: 2px solid var(--border);
   border-radius: 5px;
   background: var(--off-white);
-  transition: all var(--transition);
+  transition: background-color var(--press), border-color var(--press), box-shadow var(--press);
   display: flex; align-items: center; justify-content: center;
 }
 .checkbox-label input:checked + .checkmark {
@@ -615,7 +664,7 @@ ul { list-style: none; }
 }
 .contact-new-title {
   font-size: clamp(2.8rem, 5vw, 4rem);
-  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-family: var(--font);
   font-weight: 400;
   letter-spacing: -0.02em;
   margin-bottom: 24px;
@@ -684,12 +733,21 @@ ul { list-style: none; }
   font-weight: 600;
   margin-top: 16px;
   cursor: pointer;
-  transition: all var(--transition);
+  touch-action: manipulation;
+  transition:
+    background-color var(--press),
+    transform var(--press),
+    box-shadow var(--press);
 }
-.contact-new-btn:hover:not(:disabled) {
-  background: var(--green-dark);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(144,190,68,0.45);
+.contact-new-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .contact-new-btn:hover:not(:disabled) {
+    background: var(--green-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(144,190,68,0.45);
+  }
 }
 .contact-new-btn:disabled {
   opacity: 0.6;
@@ -851,4 +909,33 @@ ul { list-style: none; }
   .horaires { padding: 24px 16px; }
   .hero-stats { flex-direction: column; gap: 12px; }
   .stat-divider { width: 48px; height: 1px; }
+}
+
+/* iOS zoome la page si un champ fait moins de 16px */
+@media (max-width: 768px) {
+  .form-group input,
+  .form-group select,
+  .form-group textarea,
+  .contact-input-group input,
+  .contact-input-group textarea {
+    font-size: 16px;
+  }
+}
+
+/* Mouvement réduit : on garde les fondus, on coupe les déplacements et rotations. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .card:hover,
+  .pricing-card:hover,
+  .pricing-card.premium:hover,
+  .btn:hover,
+  .contact-new-btn:hover {
+    transform: none;
+  }
 }
