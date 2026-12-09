@@ -1,7 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GiPartyPopper } from 'react-icons/gi';
 
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3100/api/v1';
+
+const FALLBACK_TYPES = [
+  { code: 'RESTAURANT', label: 'Restaurant traditionnel' },
+  { code: 'FAST_FOOD', label: 'Fast Food / Snack' },
+  { code: 'BAR', label: 'Bar / Brasserie' },
+  { code: 'CAFE', label: 'Café / Salon de thé' },
+  { code: 'HOTEL', label: 'Hôtel' },
+];
+
 const Inscription = () => {
+  const [types, setTypes] = useState(FALLBACK_TYPES);
   const [formData, setFormData] = useState({
     restaurant: '',
     responsable: '',
@@ -13,7 +24,26 @@ const Inscription = () => {
   });
 
   const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/reference-data`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.establishmentTypes) && data.establishmentTypes.length > 0) {
+          setTypes(data.establishmentTypes.map((item) => ({ code: item.code, label: item.label })));
+        }
+      })
+      .catch(() => {
+        // La liste de repli reste utilisée si le référentiel est indisponible.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -23,7 +53,7 @@ const Inscription = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
     let valid = true;
@@ -47,10 +77,49 @@ const Inscription = () => {
     }
 
     setErrors(newErrors);
+    setServerError('');
 
-    if (valid) {
+    if (!valid) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await fetch(`${API_URL}/public/registration-requests`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentName: formData.restaurant.trim(),
+          contactName: formData.responsable.trim(),
+          email: formData.email.trim(),
+          phone: formData.telephone.trim() || undefined,
+          establishmentType: formData.type || undefined,
+          wantsDemo: formData.newsletter,
+          cgvAccepted: formData.cgv
+        })
+      });
+
+      if (!response.ok) {
+        let message = "L'envoi de la demande a échoué. Réessayez dans un instant.";
+        try {
+          const payload = await response.json();
+          if (Array.isArray(payload.message)) {
+            message = payload.message.join(' ');
+          } else if (payload.message) {
+            message = payload.message;
+          }
+        } catch {
+          // Réponse non JSON : on garde le message générique.
+        }
+        setServerError(message);
+        return;
+      }
+
       setSuccess(true);
-      // Optional: scroll to success message
+    } catch {
+      setServerError('Impossible de joindre le service. Vérifiez votre connexion puis réessayez.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -126,11 +195,9 @@ const Inscription = () => {
                   onChange={handleChange}
                 >
                   <option value="">-- Choisissez --</option>
-                  <option value="restaurant">Restaurant traditionnel</option>
-                  <option value="fastfood">Fast Food / Snack</option>
-                  <option value="bar">Bar / Brasserie</option>
-                  <option value="cafe">Café / Salon de thé</option>
-                  <option value="hotel">Hôtel</option>
+                  {types.map((item) => (
+                    <option key={item.code} value={item.code}>{item.label}</option>
+                  ))}
                 </select>
               </div>
               <div className="form-group checkbox-group">
@@ -158,16 +225,22 @@ const Inscription = () => {
                 </label>
                 <span className="error-msg">{errors.cgv}</span>
               </div>
-              <button type="submit" className="btn btn-primary btn-full">
-                <span className="btn-text">Créer mon compte</span>
+              {serverError && (
+                <p className="contact-status contact-status-error" role="alert">{serverError}</p>
+              )}
+              <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+                <span className="btn-text">{submitting ? 'Envoi…' : 'Créer mon compte'}</span>
                 <span className="btn-icon">→</span>
               </button>
             </form>
           ) : (
             <div className="form-success show">
               <div className="success-icon"><GiPartyPopper /></div>
-              <h3>Inscription réussie !</h3>
-              <p>Félicitations ! Votre espace restaurant <strong>Food Zone</strong> est prêt à être configuré. Nos équipes vous contacteront sous 24h.</p>
+              <h3>Demande envoyée !</h3>
+              <p>
+                Votre demande pour <strong>Food Zone</strong> a bien été enregistrée. Notre équipe la vérifie et vous
+                transmet votre lien d'accès sous 24h.
+              </p>
               <button className="btn btn-primary" onClick={() => setSuccess(false)}>
                 Retour à l'accueil
               </button>
